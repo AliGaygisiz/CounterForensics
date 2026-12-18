@@ -1,41 +1,95 @@
 # 🕵️‍♂️ CounterForensics
 
-A toolkit for AI detection evasion and image forensics.
+A 100% client-side toolkit for AI detection evasion and image forensics.
 
-![CounterForensics](assets/banner.png)
+![CounterForensics](public/assets/banner.png)
 
-Designed as a companion to my blog post *"[How to Trick AI Detectors](https://alig.dev/blog/how-to-trick-ai-detectors)"*.
+Designed as a companion to *"[How to Trick AI Detectors](https://alig.dev/blog/how-to-trick-ai-detectors)"*.
 
-[CounterForensics](https://forensics.alig.dev)
-> The live version has file size and resolution restrictions. You can run the application locally for unrestricted use.
+Live demo: [forensics.alig.dev](https://forensics.alig.dev)
 
-## Quick Start (Local)
+> **Privacy Guarantee:** CounterForensics v2 runs entirely in your browser using pure TypeScript DSP inside a Web Worker. Images are processed locally on your device and are never uploaded to any server.
+
+## Features
+
+- **The Scanner (`/scanner`)** — 2D FFT & 1D radial power spectrum, lazy-loaded 3D topology surface, Noise Residual, Error Level Analysis (ELA), C2PA/JUMBF detection, and full EXIF/GPS/XMP/IPTC/PNG metadata inspection.
+- **The Humanizer (`/humanizer`)** — Inscribed perspective tilt, sub-pixel grid break, RGGB Bayer CFA demosaicing, quadratic radial chromatic aberration, vignetting, spatially correlated ISO grain, JPEG encoding, and realistic camera EXIF/GPS injection.
+- **The Faker (`/faker`)** — Hermitian conjugate-symmetric spectral grid injection, edge-preserving bilateral plasticity smoothing, unsharp masking, chroma blur, Gemini watermark compositing, and format-accurate AI provenance metadata (JPEG XMP/EXIF & PNG `tEXt` chunks).
+
+## Local Development
 
 ### Prerequisites
 
-* Python 3.10+
-* pip
+- Node.js 22+
+- npm
 
-### Installation
+### Setup & Commands
 
-1. **Clone the repository**
+```bash
+git clone https://github.com/AliGaygisiz/CounterForensics.git
+cd CounterForensics
+npm install
 
-    ```bash
-    git clone https://github.com/AliGaygisiz/CounterForensics.git
-    cd CounterForensics
-    ```
+# Start dev server
+npm run dev
 
-2. **Install Dependencies**
+# Type-check & run tests
+npx tsc --noEmit
+npx vitest run
 
-    ```bash
-    pip install -r requirements.txt
-    ```
+# Build static bundle into dist/
+npm run build
 
-3. **Run the App**
+# Preview production build locally
+npm run preview
+```
 
-    ```bash
-    streamlit run app.py
-    ```
+### Optional Umami Analytics
 
-    The application will open in your browser at `http://localhost:8501`.
+Build-time injection is enabled only when both variables are set:
 
+```bash
+VITE_UMAMI_URL=https://umami.example/script.js VITE_UMAMI_ID=<website-id> npm run build
+```
+
+When unset, no analytics script is emitted into `dist/index.html`.
+
+## Static Deployment (`forensics.alig.dev`)
+
+`npm run build` outputs a self-contained static site in `dist/` with no backend runtime required.
+
+### Docker (Multi-Stage `node:22-alpine` → `nginx:alpine`)
+
+```bash
+docker build \
+  --build-arg VITE_UMAMI_URL=https://umami.example/script.js \
+  --build-arg VITE_UMAMI_ID=<website-id> \
+  -t counterforensics .
+
+docker run -d -p 8080:80 counterforensics
+```
+
+### Nginx
+
+Serve `dist/` using [`deploy/nginx.conf`](deploy/nginx.conf), which provides:
+- SPA fallback (`try_files $uri $uri/ /index.html;`) for `/`, `/scanner`, `/humanizer`, and `/faker`
+- Immutable long-term caching on `/assets/*`
+- `no-cache, no-store, must-revalidate` on `index.html`
+
+### Caddy
+
+```caddyfile
+forensics.alig.dev {
+    root * /srv/counterforensics/dist
+    encode gzip
+
+    @assets path /assets/*
+    header @assets Cache-Control "public, max-age=31536000, immutable"
+
+    @index path /index.html
+    header @index Cache-Control "no-cache, no-store, must-revalidate"
+
+    try_files {path} /index.html
+    file_server
+}
+```
