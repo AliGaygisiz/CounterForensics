@@ -1,14 +1,22 @@
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { AppLayout } from './components/layout/AppLayout.tsx';
+import { HomePage } from './pages/HomePage.tsx';
+import { ScannerPage } from './pages/ScannerPage.tsx';
+import { HumanizerPage } from './pages/HumanizerPage.tsx';
+import { FakerPage } from './pages/FakerPage.tsx';
+
 export default function App() {
   return (
-    <main className="flex min-h-screen items-center justify-center bg-bg p-8 text-white">
-      <div className="rounded-xl border border-border bg-surface p-8 text-center">
-        <h1 className="text-2xl font-bold tracking-tight">
-          🕵️‍♂️ CounterForensics
-        </h1>
-        <p className="mt-2 font-mono text-sm text-scanner">
-          Client-side scaffold ready.
-        </p>
-      </div>
-    </main>
+    <BrowserRouter>
+      <Routes>
+        <Route element={<AppLayout />}>
+          <Route index element={<HomePage />} />
+          <Route path="/scanner" element={<ScannerPage />} />
+          <Route path="/humanizer" element={<HumanizerPage />} />
+          <Route path="/faker" element={<FakerPage />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Route>
+      </Routes>
+    </BrowserRouter>
   );
 }
