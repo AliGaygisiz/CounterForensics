@@ -38,3 +38,8 @@ ENV/
 
 # Mac
 .DS_Store
+
+# Node / Vite
+node_modules/
+*.tsbuildinfo
+*.local
