@@ -43,3 +43,7 @@ ENV/
 node_modules/
 *.tsbuildinfo
 *.local
+
+# Local planning docs
+spec.md
+tasks.md
