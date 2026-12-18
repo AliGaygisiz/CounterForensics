@@ -13,10 +13,10 @@ interface RadialSpectrumChartProps {
 }
 
 const VIEW_W = 640;
-const PAD_LEFT = 56;
-const PAD_RIGHT = 20;
-const PAD_TOP = 24;
-const PAD_BOTTOM = 42;
+const PAD_LEFT = 52;
+const PAD_RIGHT = 18;
+const PAD_TOP = 20;
+const PAD_BOTTOM = 38;
 
 function buildPath(
   profile: RadialProfile,
@@ -71,16 +71,16 @@ function buildAreaPath(
 export function RadialSpectrumChart({
   primary,
   primaryLabel = 'Original',
-  primaryColor = '#00ff41',
+  primaryColor = '#22d3ee',
   secondary = null,
   secondaryLabel = 'Modified',
-  secondaryColor = '#a78bfa',
-  height = 260,
+  secondaryColor = '#f59e0b',
+  height = 240,
   title = '1D Azimuthal Radial Power Spectrum',
 }: RadialSpectrumChartProps) {
   const [hoverIdx, setHoverIdx] = useState<number | null>(null);
 
-  const viewH = Math.max(200, height);
+  const viewH = Math.max(190, height);
   const plotW = VIEW_W - PAD_LEFT - PAD_RIGHT;
   const plotH = viewH - PAD_TOP - PAD_BOTTOM;
 
@@ -133,7 +133,7 @@ export function RadialSpectrumChart({
   if (!primary && !secondary) {
     return (
       <div
-        className="flex w-full items-center justify-center rounded-lg border border-border bg-bg font-mono text-xs text-slate-400"
+        className="flex w-full items-center justify-center rounded border border-border bg-bg font-mono text-[11px] text-slate-500"
         style={{ height: viewH }}
       >
         Computing radial spectrum…
@@ -144,7 +144,7 @@ export function RadialSpectrumChart({
   if (!chart) {
     return (
       <div
-        className="flex w-full items-center justify-center rounded-lg border border-border bg-bg font-mono text-xs text-slate-400"
+        className="flex w-full items-center justify-center rounded border border-border bg-bg font-mono text-[11px] text-slate-500"
         style={{ height: viewH }}
       >
         No radial frequency data available.
@@ -165,6 +165,13 @@ export function RadialSpectrumChart({
     hoverIdx !== null && secondary && hoverIdx < secondary.magnitudes.length
       ? secondary.magnitudes[hoverIdx]
       : null;
+  const hoverDelta =
+    hoverPrimary !== null &&
+    hoverSecondary !== null &&
+    Number.isFinite(hoverPrimary) &&
+    Number.isFinite(hoverSecondary)
+      ? hoverSecondary - hoverPrimary
+      : null;
 
   const handleMouseMove = (event: React.MouseEvent<SVGSVGElement>) => {
     const rect = event.currentTarget.getBoundingClientRect();
@@ -183,14 +190,16 @@ export function RadialSpectrumChart({
   };
 
   return (
-    <div className="w-full rounded-lg border border-border bg-bg p-3">
-      <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs">
-        <span className="font-medium text-slate-200">{title}</span>
-        <div className="flex items-center gap-3 font-mono text-[11px]">
+    <div className="w-full min-w-0 rounded border border-border bg-bg p-2.5">
+      <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+        <span className="font-mono text-[10px] font-medium uppercase tracking-wider text-slate-300">
+          {title}
+        </span>
+        <div className="flex items-center gap-3 font-mono text-[10px]">
           {primary && (
             <span className="inline-flex items-center gap-1.5 text-slate-300">
               <span
-                className="h-2 w-2 rounded-full"
+                className="h-[2px] w-3"
                 style={{ backgroundColor: primaryColor }}
                 aria-hidden="true"
               />
@@ -200,8 +209,8 @@ export function RadialSpectrumChart({
           {secondary && (
             <span className="inline-flex items-center gap-1.5 text-slate-300">
               <span
-                className="h-2 w-2 rounded-full"
-                style={{ backgroundColor: secondaryColor }}
+                className="h-[2px] w-3 border-t border-dashed"
+                style={{ borderColor: secondaryColor }}
                 aria-hidden="true"
               />
               {secondaryLabel}
@@ -228,15 +237,15 @@ export function RadialSpectrumChart({
                 y1={y}
                 x2={PAD_LEFT + plotW}
                 y2={y}
-                stroke="#262730"
+                stroke="#1f2630"
                 strokeWidth="1"
               />
               <text
                 x={PAD_LEFT - 8}
-                y={y + 4}
+                y={y + 3.5}
                 textAnchor="end"
-                fill="#94a3b8"
-                fontSize="10"
+                fill="#64748b"
+                fontSize="9.5"
                 fontFamily="JetBrains Mono, ui-monospace, monospace"
               >
                 {val.toFixed(0)}
@@ -255,16 +264,16 @@ export function RadialSpectrumChart({
                 y1={PAD_TOP}
                 x2={x}
                 y2={PAD_TOP + plotH}
-                stroke="#262730"
-                strokeDasharray="3 3"
+                stroke="#1f2630"
+                strokeDasharray="2 3"
                 strokeWidth="1"
               />
               <text
                 x={x}
-                y={PAD_TOP + plotH + 16}
+                y={PAD_TOP + plotH + 14}
                 textAnchor="middle"
-                fill="#94a3b8"
-                fontSize="10"
+                fill="#64748b"
+                fontSize="9.5"
                 fontFamily="JetBrains Mono, ui-monospace, monospace"
               >
                 {val.toFixed(2)}
@@ -273,43 +282,43 @@ export function RadialSpectrumChart({
           );
         })}
 
-        {/* Axes border */}
+        {/* Axes frame */}
         <rect
           x={PAD_LEFT}
           y={PAD_TOP}
           width={plotW}
           height={plotH}
           fill="none"
-          stroke="#2d2d3a"
+          stroke="#2c3543"
           strokeWidth="1"
         />
 
         {/* Axis labels */}
         <text
           x={PAD_LEFT + plotW / 2}
-          y={viewH - 6}
+          y={viewH - 5}
           textAnchor="middle"
-          fill="#cbd5e1"
-          fontSize="10"
-          fontFamily="Inter, ui-sans-serif, sans-serif"
+          fill="#94a3b8"
+          fontSize="9.5"
+          fontFamily="JetBrains Mono, ui-monospace, monospace"
         >
-          Normalized Radial Frequency (0.0 → 1.0 Nyquist)
+          NORMALIZED RADIAL FREQUENCY (0.0 → 1.0 NYQUIST)
         </text>
         <text
-          x={14}
+          x={13}
           y={PAD_TOP + plotH / 2}
           textAnchor="middle"
-          fill="#cbd5e1"
-          fontSize="10"
-          fontFamily="Inter, ui-sans-serif, sans-serif"
-          transform={`rotate(-90 14 ${PAD_TOP + plotH / 2})`}
+          fill="#94a3b8"
+          fontSize="9.5"
+          fontFamily="JetBrains Mono, ui-monospace, monospace"
+          transform={`rotate(-90 13 ${PAD_TOP + plotH / 2})`}
         >
-          Magnitude (dB)
+          MAG (dB)
         </text>
 
         {/* Subtle area fill for single-series mode */}
         {!secondary && chart.primaryArea && (
-          <path d={chart.primaryArea} fill={primaryColor} fillOpacity="0.1" />
+          <path d={chart.primaryArea} fill={primaryColor} fillOpacity="0.08" />
         )}
 
         {/* Primary curve */}
@@ -318,7 +327,7 @@ export function RadialSpectrumChart({
             d={chart.primaryPath}
             fill="none"
             stroke={primaryColor}
-            strokeWidth="2"
+            strokeWidth="1.75"
             strokeLinejoin="round"
             strokeLinecap="round"
           />
@@ -330,8 +339,8 @@ export function RadialSpectrumChart({
             d={chart.secondaryPath}
             fill="none"
             stroke={secondaryColor}
-            strokeWidth="2"
-            strokeDasharray="6 3"
+            strokeWidth="1.75"
+            strokeDasharray="5 3"
             strokeLinejoin="round"
             strokeLinecap="round"
           />
@@ -345,7 +354,7 @@ export function RadialSpectrumChart({
               y1={PAD_TOP}
               x2={chart.toX(hoverFreq)}
               y2={PAD_TOP + plotH}
-              stroke="#64748b"
+              stroke="#475569"
               strokeWidth="1"
               strokeDasharray="2 2"
             />
@@ -353,9 +362,9 @@ export function RadialSpectrumChart({
               <circle
                 cx={chart.toX(hoverFreq)}
                 cy={chart.toY(hoverPrimary)}
-                r="4"
+                r="3.5"
                 fill={primaryColor}
-                stroke="#0e1117"
+                stroke="#0b0d10"
                 strokeWidth="1.5"
               />
             )}
@@ -363,9 +372,9 @@ export function RadialSpectrumChart({
               <circle
                 cx={chart.toX(hoverFreq)}
                 cy={chart.toY(hoverSecondary)}
-                r="4"
+                r="3.5"
                 fill={secondaryColor}
-                stroke="#0e1117"
+                stroke="#0b0d10"
                 strokeWidth="1.5"
               />
             )}
@@ -373,12 +382,12 @@ export function RadialSpectrumChart({
         )}
       </svg>
 
-      {/* Hover readout bar */}
-      <div className="mt-1 flex min-h-4 flex-wrap items-center justify-between gap-2 font-mono text-[11px] text-slate-400">
+      {/* Tabular-nums coordinate readout bar */}
+      <div className="cf-mono-num mt-1 flex min-h-4 flex-wrap items-center justify-between gap-2 border-t border-border pt-1.5 text-[10px] text-slate-500">
         {hoverFreq !== null ? (
           <>
-            <span>Freq: {hoverFreq.toFixed(3)}</span>
-            <div className="flex items-center gap-3">
+            <span className="text-slate-300">f = {hoverFreq.toFixed(3)}</span>
+            <div className="flex flex-wrap items-center gap-3">
               {hoverPrimary !== null && Number.isFinite(hoverPrimary) && (
                 <span style={{ color: primaryColor }}>
                   {primaryLabel}: {hoverPrimary.toFixed(1)} dB
@@ -389,10 +398,15 @@ export function RadialSpectrumChart({
                   {secondaryLabel}: {hoverSecondary.toFixed(1)} dB
                 </span>
               )}
+              {hoverDelta !== null && (
+                <span className={hoverDelta >= 0 ? 'text-amber-300' : 'text-cyan-300'}>
+                  Δ {hoverDelta >= 0 ? '+' : ''}{hoverDelta.toFixed(1)} dB
+                </span>
+              )}
             </div>
           </>
         ) : (
-          <span>Hover chart to inspect frequency bins (dB).</span>
+          <span>Hover chart to inspect Nyquist bins (dB).</span>
         )}
       </div>
     </div>

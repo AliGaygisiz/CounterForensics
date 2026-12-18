@@ -48,6 +48,12 @@ function triggerDownload(url: string, filename: string): void {
   anchor.remove();
 }
 
+function formatBytes(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
+
 export function HumanizerPage() {
   const navigate = useNavigate();
   const { session, setProcessedResult, loadFromBlob } = useImageSession();
@@ -58,6 +64,7 @@ export function HumanizerPage() {
   const [isRunning, setIsRunning] = useState(false);
   const [runError, setRunError] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  const [lastTimingMs, setLastTimingMs] = useState<number | null>(null);
 
   const abortRef = useRef<AbortController | null>(null);
 
@@ -69,8 +76,8 @@ export function HumanizerPage() {
 
   if (!session) {
     return (
-      <div className="mx-auto max-w-6xl">
-        <h1 className="text-2xl font-bold tracking-tight text-humanizer">
+      <div className="mx-auto max-w-6xl px-4 py-8">
+        <h1 className="text-xl font-semibold tracking-tight text-sky-300">
           The Humanizer
         </h1>
         <EmptyImageGuard />
@@ -105,6 +112,11 @@ export function HumanizerPage() {
     },
   ];
 
+  const sizeDeltaPct =
+    result && session.fileSize > 0
+      ? ((result.blob.size - session.fileSize) / session.fileSize) * 100
+      : null;
+
   const updateParam = <K extends keyof HumanizerParams>(
     key: K,
     value: HumanizerParams[K],
@@ -127,6 +139,7 @@ export function HumanizerPage() {
     setIsRunning(true);
     setRunError(null);
     setStatusMessage(null);
+    const t0 = performance.now();
 
     try {
       // 1-8. Run the 8-step Humanizer pixel pipeline in the Web Worker
@@ -217,6 +230,7 @@ export function HumanizerPage() {
         setPreviewMode('result');
       }
 
+      setLastTimingMs(Math.round(performance.now() - t0));
       setStatusMessage(
         `Humanized output ready (${decodedFinal.width}×${decodedFinal.height}, JPEG Q=${params.jpegQuality}` +
           (params.cameraModel !== 'None' ? `, ${params.cameraModel}` : '') +
@@ -250,39 +264,28 @@ export function HumanizerPage() {
   };
 
   return (
-    <div className="mx-auto max-w-7xl space-y-6">
-      <header className="space-y-1">
-        <h1 className="text-2xl font-bold tracking-tight text-humanizer">
-          The Humanizer
-        </h1>
-        <p className="text-sm text-slate-400">
-          Simulate camera optics, RGGB Bayer demosaicing, sensor grain, and realistic JPEG EXIF provenance.
-        </p>
-      </header>
+    <div className="flex w-full min-w-0 flex-col">
+      {/* Main Full-Bleed Split Workspace */}
+      <div className="grid grid-cols-1 border-b border-border lg:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[minmax(0,1fr)_360px]">
+        {/* Left: Full-bleed Diff-First Stage */}
+        <section className="flex min-w-0 flex-col bg-bg">
+          {/* Compact Stage Toolbar */}
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-surface px-4 py-2">
+            <div className="flex min-w-0 flex-wrap items-center gap-2.5">
+              <h1 className="text-sm font-semibold tracking-tight text-sky-300">
+                The Humanizer
+              </h1>
+              <span className="hidden h-3.5 w-px bg-border sm:inline-block" aria-hidden="true" />
+              <span className="font-mono text-[10px] uppercase tracking-wider text-slate-400">
+                {result ? 'Simulation Result' : 'Source Preview'}
+              </span>
+              {lastTimingMs !== null && result && (
+                <span className="cf-mono-num rounded border border-cyan-500/30 bg-cyan-500/10 px-1.5 py-0.5 text-[10px] text-cyan-300">
+                  {lastTimingMs} ms
+                </span>
+              )}
+            </div>
 
-      {runError && (
-        <ToastBanner
-          variant="error"
-          message={runError}
-          onDismiss={() => setRunError(null)}
-        />
-      )}
-      {statusMessage && (
-        <ToastBanner
-          variant="success"
-          message={statusMessage}
-          onDismiss={() => setStatusMessage(null)}
-        />
-      )}
-
-      {/* Main 1.5fr : 1fr workspace */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.5fr_1fr]">
-        {/* Left: Preview & Result Actions */}
-        <section className="flex flex-col gap-4 rounded-xl border border-border bg-surface p-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-sm font-semibold text-slate-100">
-              {result ? 'Simulation Result' : 'Source Preview'}
-            </h2>
             <SegmentedTabs
               options={previewTabs}
               value={effectivePreviewMode}
@@ -291,7 +294,28 @@ export function HumanizerPage() {
             />
           </div>
 
-          <div className="flex aspect-square max-h-[520px] w-full items-center justify-center overflow-hidden rounded-lg border border-border bg-bg">
+          {/* Inline alert banners */}
+          {(runError || statusMessage) && (
+            <div className="space-y-2 border-b border-border bg-bg px-3 py-2">
+              {runError && (
+                <ToastBanner
+                  variant="error"
+                  message={runError}
+                  onDismiss={() => setRunError(null)}
+                />
+              )}
+              {statusMessage && (
+                <ToastBanner
+                  variant="success"
+                  message={statusMessage}
+                  onDismiss={() => setStatusMessage(null)}
+                />
+              )}
+            </div>
+          )}
+
+          {/* Full-bleed Image / Compare Slider Viewport */}
+          <div className="cf-viewport-bg relative flex h-[60vh] min-h-[380px] w-full items-center justify-center overflow-hidden lg:h-[calc(100vh-11.5rem)] lg:min-h-[480px]">
             {result && effectivePreviewMode === 'compare' && dimensionsMatch ? (
               <ImageCompareSlider
                 originalSrc={session.previewUrl}
@@ -300,6 +324,7 @@ export function HumanizerPage() {
                 modifiedLabel="Humanized"
                 originalAlt={`Original ${session.filename}`}
                 modifiedAlt={`Humanized ${result.filename}`}
+                accent="cyan"
               />
             ) : (
               <img
@@ -310,184 +335,216 @@ export function HumanizerPage() {
             )}
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="font-mono text-[11px] text-slate-400">
-              {result
-                ? `${result.filename} • ${result.width}×${result.height} • JPEG`
-                : `${session.filename} • ${session.width}×${session.height}`}
-              {result && !dimensionsMatch && ' • Compare slider disabled after crop'}
-            </p>
+          {/* Diff Readout & Action Footer */}
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border bg-surface px-4 py-2">
+            <div className="cf-mono-num flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-slate-400">
+              <span className="max-w-[220px] truncate text-slate-200">
+                {result ? result.filename : session.filename}
+              </span>
+              <span className="text-border-strong">•</span>
+              <span>
+                {result
+                  ? `${result.width}×${result.height}`
+                  : `${session.width}×${session.height}`}
+              </span>
+              <span className="text-border-strong">•</span>
+              <span>{result ? `JPEG · ${formatBytes(result.blob.size)}` : formatBytes(session.fileSize)}</span>
+              {sizeDeltaPct !== null && (
+                <>
+                  <span className="text-border-strong">•</span>
+                  <span className={sizeDeltaPct <= 0 ? 'text-cyan-300' : 'text-amber-300'}>
+                    {sizeDeltaPct >= 0 ? '+' : ''}{sizeDeltaPct.toFixed(1)}%
+                  </span>
+                </>
+              )}
+              {result && !dimensionsMatch && (
+                <span className="text-amber-300/90">
+                  • Compare slider disabled after crop
+                </span>
+              )}
+            </div>
 
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 disabled={!result}
                 onClick={() => result && triggerDownload(result.objectUrl, result.filename)}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-border-strong bg-bg px-3 py-1.5 text-xs font-medium text-slate-100 transition-colors hover:border-humanizer hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
+                className="cursor-pointer rounded border border-border-strong bg-bg px-3 py-1 font-mono text-[11px] font-medium text-slate-200 transition-colors hover:border-cyan-400 hover:text-white disabled:cursor-not-allowed disabled:opacity-35"
               >
-                <span aria-hidden="true">⬇️</span>
-                <span>Download Result</span>
+                Download Result
               </button>
               <button
                 type="button"
                 disabled={!result}
                 onClick={() => void handleInspectInScanner()}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-scanner/40 bg-scanner/10 px-3 py-1.5 text-xs font-medium text-scanner transition-colors hover:bg-scanner/20 disabled:cursor-not-allowed disabled:opacity-40"
+                className="cursor-pointer rounded border border-cyan-500/40 bg-cyan-500/10 px-3 py-1 font-mono text-[11px] font-medium text-cyan-300 transition-colors hover:bg-cyan-500/20 disabled:cursor-not-allowed disabled:opacity-35"
               >
-                <span aria-hidden="true">📊</span>
-                <span>Inspect in Scanner</span>
+                Inspect in Scanner
               </button>
             </div>
           </div>
         </section>
 
-        {/* Right: Configuration Form */}
-        <form onSubmit={(e) => void handleRunSimulation(e)} className="space-y-4">
-          <div className="rounded-xl border border-border bg-surface p-4 space-y-2.5">
-            <span className="block text-xs font-semibold uppercase tracking-wide text-slate-400">
-              Quick Presets
-            </span>
+        {/* Right: Docked Inspector Parameter Rail */}
+        <form
+          onSubmit={(e) => void handleRunSimulation(e)}
+          className="flex min-w-0 flex-col border-t border-border bg-surface lg:h-[calc(100vh-3rem)] lg:sticky lg:top-12 lg:border-l lg:border-t-0"
+        >
+          <div className="border-b border-border bg-surface-elevated/60 px-3.5 py-2.5 space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-mono text-[10px] font-semibold uppercase tracking-widest text-slate-300">
+                Quick Presets
+              </span>
+              <span className="font-mono text-[9px] uppercase tracking-wider text-sky-400/80">
+                Camera Physics
+              </span>
+            </div>
             <PresetChips
               presets={HUMANIZER_PRESET_CHIPS}
               activeId={activePreset}
               onSelect={handleSelectPreset}
+              accent="cyan"
             />
           </div>
 
-          <Accordion title="📐 Composition & Geometry" defaultOpen>
-            <SelectField
-              label="Crop Aspect Ratio"
-              value={params.cropRatio}
-              options={CROP_RATIO_OPTIONS}
-              onChange={(value) => updateParam('cropRatio', value)}
-            />
-            <SliderField
-              label="Perspective & Tilt"
-              value={params.perspectiveTilt}
-              min={0}
-              max={1}
-              step={0.01}
-              onChange={(value) => updateParam('perspectiveTilt', value)}
-              hint="Camera tilt with automatic inscribed crop (no mirrored borders)."
-            />
-            <SliderField
-              label="Sub-pixel Grid Break"
-              value={params.microRescale}
-              min={0}
-              max={1}
-              step={0.01}
-              onChange={(value) => updateParam('microRescale', value)}
-              hint="Micro-rotation (0..1.5°) + inscribed bicubic rescale."
-            />
-            <CheckboxField
-              label="Mirror Image (Flip)"
-              checked={params.flip}
-              onChange={(checked) => updateParam('flip', checked)}
-            />
-          </Accordion>
+          <div className="flex-1 overflow-y-auto">
+            <Accordion title="Composition & Geometry" defaultOpen variant="flush">
+              <SelectField
+                label="Crop Aspect Ratio"
+                value={params.cropRatio}
+                options={CROP_RATIO_OPTIONS}
+                onChange={(value) => updateParam('cropRatio', value)}
+              />
+              <SliderField
+                label="Perspective & Tilt"
+                value={params.perspectiveTilt}
+                min={0}
+                max={1}
+                step={0.01}
+                onChange={(value) => updateParam('perspectiveTilt', value)}
+                hint="Camera tilt with automatic inscribed crop (no mirrored borders)."
+              />
+              <SliderField
+                label="Sub-pixel Grid Break"
+                value={params.microRescale}
+                min={0}
+                max={1}
+                step={0.01}
+                onChange={(value) => updateParam('microRescale', value)}
+                hint="Micro-rotation (0..1.5°) + inscribed bicubic rescale."
+              />
+              <CheckboxField
+                label="Mirror Image (Flip)"
+                checked={params.flip}
+                onChange={(checked) => updateParam('flip', checked)}
+              />
+            </Accordion>
 
-          <Accordion title="🎞️ Optical & Sensor Physics" defaultOpen>
-            <SliderField
-              label="Lens Chromatic Aberration"
-              value={params.chromaticAberration}
-              min={0}
-              max={1}
-              step={0.01}
-              onChange={(value) => updateParam('chromaticAberration', value)}
-              hint="Quadratic radial R/B dispersion with clamped edges."
-            />
-            <SliderField
-              label="Lens Vignetting"
-              value={params.vignetting}
-              min={0}
-              max={1}
-              step={0.01}
-              onChange={(value) => updateParam('vignetting', value)}
-              hint="Natural cos⁴ radial corner falloff."
-            />
-            <CheckboxField
-              label="Bayer CFA Sensor (RGGB)"
-              checked={params.bayerCfa}
-              onChange={(checked) => updateParam('bayerCfa', checked)}
-              hint="Authentic RGGB mosaic + Malvar-He-Cutler demosaicing."
-            />
-            <SliderField
-              label="ISO Sensor Grain"
-              value={params.isoGrain}
-              min={0}
-              max={1}
-              step={0.01}
-              onChange={(value) => updateParam('isoGrain', value)}
-              hint="Luminance-weighted heteroscedastic Poisson-Gaussian noise."
-            />
-          </Accordion>
+            <Accordion title="Optical & Sensor Physics" defaultOpen variant="flush">
+              <SliderField
+                label="Lens Chromatic Aberration"
+                value={params.chromaticAberration}
+                min={0}
+                max={1}
+                step={0.01}
+                onChange={(value) => updateParam('chromaticAberration', value)}
+                hint="Quadratic radial R/B dispersion with clamped edges."
+              />
+              <SliderField
+                label="Lens Vignetting"
+                value={params.vignetting}
+                min={0}
+                max={1}
+                step={0.01}
+                onChange={(value) => updateParam('vignetting', value)}
+                hint="Natural cos⁴ radial corner falloff."
+              />
+              <CheckboxField
+                label="Bayer CFA Sensor (RGGB)"
+                checked={params.bayerCfa}
+                onChange={(checked) => updateParam('bayerCfa', checked)}
+                hint="Authentic RGGB mosaic + Malvar-He-Cutler demosaicing."
+              />
+              <SliderField
+                label="ISO Sensor Grain"
+                value={params.isoGrain}
+                min={0}
+                max={1}
+                step={0.01}
+                onChange={(value) => updateParam('isoGrain', value)}
+                hint="Luminance-weighted heteroscedastic Poisson-Gaussian noise."
+              />
+            </Accordion>
 
-          <Accordion title="📦 Compression & Metadata" defaultOpen={false}>
-            <SliderField
-              label="JPEG Quality"
-              value={params.jpegQuality}
-              min={60}
-              max={100}
-              step={1}
-              formatValue={(v) => String(Math.round(v))}
-              onChange={(value) => updateParam('jpegQuality', Math.round(value))}
-            />
-            <SelectField
-              label="Camera Model"
-              value={params.cameraModel}
-              options={CAMERA_MODEL_OPTIONS}
-              onChange={(value) => updateParam('cameraModel', value)}
-            />
-            <CheckboxField
-              label="Inject GPS"
-              checked={params.injectGps}
-              onChange={(checked) => updateParam('injectGps', checked)}
-            />
-            {params.injectGps && (
-              <div className="grid grid-cols-2 gap-3 pt-1">
-                <label className="block space-y-1">
-                  <span className="block text-xs font-medium text-slate-300">
-                    Latitude
-                  </span>
-                  <input
-                    type="number"
-                    step="0.0001"
-                    min={-90}
-                    max={90}
-                    value={params.latitude}
-                    onChange={(e) => updateParam('latitude', Number(e.target.value))}
-                    className="w-full rounded-md border border-border-strong bg-bg px-2.5 py-1.5 font-mono text-xs text-slate-100 focus:border-humanizer focus:outline-none"
-                  />
-                </label>
-                <label className="block space-y-1">
-                  <span className="block text-xs font-medium text-slate-300">
-                    Longitude
-                  </span>
-                  <input
-                    type="number"
-                    step="0.0001"
-                    min={-180}
-                    max={180}
-                    value={params.longitude}
-                    onChange={(e) => updateParam('longitude', Number(e.target.value))}
-                    className="w-full rounded-md border border-border-strong bg-bg px-2.5 py-1.5 font-mono text-xs text-slate-100 focus:border-humanizer focus:outline-none"
-                  />
-                </label>
-              </div>
-            )}
-          </Accordion>
+            <Accordion title="Compression & Metadata" defaultOpen={false} variant="flush">
+              <SliderField
+                label="JPEG Quality"
+                value={params.jpegQuality}
+                min={60}
+                max={100}
+                step={1}
+                formatValue={(v) => String(Math.round(v))}
+                onChange={(value) => updateParam('jpegQuality', Math.round(value))}
+              />
+              <SelectField
+                label="Camera Model"
+                value={params.cameraModel}
+                options={CAMERA_MODEL_OPTIONS}
+                onChange={(value) => updateParam('cameraModel', value)}
+              />
+              <CheckboxField
+                label="Inject GPS"
+                checked={params.injectGps}
+                onChange={(checked) => updateParam('injectGps', checked)}
+              />
+              {params.injectGps && (
+                <div className="grid grid-cols-2 gap-2.5 pt-1">
+                  <label className="block space-y-1">
+                    <span className="block text-xs font-medium text-slate-300">
+                      Latitude
+                    </span>
+                    <input
+                      type="number"
+                      step="0.0001"
+                      min={-90}
+                      max={90}
+                      value={params.latitude}
+                      onChange={(e) => updateParam('latitude', Number(e.target.value))}
+                      className="cf-mono-num w-full rounded border border-border-strong bg-bg px-2.5 py-1.5 text-[11px] text-slate-100 focus:border-cyan-400 focus:outline-none"
+                    />
+                  </label>
+                  <label className="block space-y-1">
+                    <span className="block text-xs font-medium text-slate-300">
+                      Longitude
+                    </span>
+                    <input
+                      type="number"
+                      step="0.0001"
+                      min={-180}
+                      max={180}
+                      value={params.longitude}
+                      onChange={(e) => updateParam('longitude', Number(e.target.value))}
+                      className="cf-mono-num w-full rounded border border-border-strong bg-bg px-2.5 py-1.5 text-[11px] text-slate-100 focus:border-cyan-400 focus:outline-none"
+                    />
+                  </label>
+                </div>
+              )}
+            </Accordion>
+          </div>
 
-          <button
-            type="submit"
-            disabled={isRunning}
-            className="cf-cta-btn w-full rounded-lg px-4 py-2.5 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:cursor-wait disabled:opacity-60"
-          >
-            {isRunning ? 'Running Simulation…' : 'Run Simulation'}
-          </button>
+          <div className="border-t border-border bg-surface-elevated/80 p-3">
+            <button
+              type="submit"
+              disabled={isRunning}
+              className="cf-cta-btn w-full cursor-pointer rounded px-4 py-2 font-mono text-xs font-semibold uppercase tracking-wider disabled:cursor-wait disabled:opacity-55"
+            >
+              {isRunning ? 'Running Simulation…' : 'Run Simulation'}
+            </button>
+          </div>
         </form>
       </div>
 
-      {/* Full-width Spectral Comparison */}
+      {/* Full-width Diff-First Spectral Comparison */}
       <SpectralComparisonRow
         originalMagnitude={session.fftMagnitude}
         originalWidth={session.width}
@@ -498,7 +555,7 @@ export function HumanizerPage() {
         modifiedHeight={result?.height ?? 0}
         modifiedRadial={result?.radialProfile ?? null}
         modifiedLabel="Humanized"
-        modifiedColor="#a78bfa"
+        modifiedColor="#f59e0b"
       />
     </div>
   );

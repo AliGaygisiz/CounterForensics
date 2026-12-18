@@ -1,36 +1,187 @@
 @import "tailwindcss";
 
 @theme {
-  --color-bg: #0e1117;
-  --color-surface: #1e1e24;
-  --color-border: #262730;
-  --color-border-strong: #2d2d3a;
-  --color-scanner: #00ff41;
-  --color-humanizer: #a78bfa;
-  --color-faker: #f472b6;
+  --color-bg: #0b0d10;
+  --color-surface: #12161c;
+  --color-surface-elevated: #171c24;
+  --color-border: #1f2630;
+  --color-border-strong: #2c3543;
+  --color-cyan-accent: #22d3ee;
+  --color-amber-accent: #f59e0b;
+  --color-scanner: #22d3ee;
+  --color-humanizer: #38bdf8;
+  --color-faker: #f59e0b;
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 }
 
 :root {
   color-scheme: dark;
-  --cf-bg: #0e1117;
-  --cf-surface: #1e1e24;
-  --cf-border: #262730;
-  --cf-border-strong: #2d2d3a;
-  --cf-scanner: #00ff41;
-  --cf-humanizer: #a78bfa;
-  --cf-faker: #f472b6;
-  --cf-cta-gradient: linear-gradient(90deg, #4f46e5 0%, #7c3aed 100%);
+  --cf-bg: #0b0d10;
+  --cf-surface: #12161c;
+  --cf-surface-elevated: #171c24;
+  --cf-border: #1f2630;
+  --cf-border-strong: #2c3543;
+  --cf-cyan: #22d3ee;
+  --cf-cyan-muted: rgba(34, 211, 238, 0.14);
+  --cf-amber: #f59e0b;
+  --cf-amber-muted: rgba(245, 158, 11, 0.14);
+  --cf-scanner: #22d3ee;
+  --cf-humanizer: #38bdf8;
+  --cf-faker: #f59e0b;
 }
 
 html,
 body {
   background-color: var(--cf-bg);
-  color: #f8fafc;
+  color: #e2e8f0;
   font-family: var(--font-sans);
 }
 
+/* Forensic subtle grid backdrop for canvas viewports */
+.cf-lab-grid {
+  background-color: #0b0d10;
+  background-image:
+    linear-gradient(to right, rgba(31, 38, 48, 0.45) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(31, 38, 48, 0.45) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+/* Subtle darkroom checkerboard behind transparent/contained images */
+.cf-viewport-bg {
+  background-color: #0b0d10;
+  background-image:
+    linear-gradient(45deg, rgba(18, 22, 28, 0.7) 25%, transparent 25%),
+    linear-gradient(-45deg, rgba(18, 22, 28, 0.7) 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, rgba(18, 22, 28, 0.7) 75%),
+    linear-gradient(-45deg, transparent 75%, rgba(18, 22, 28, 0.7) 75%);
+  background-size: 16px 16px;
+  background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+}
+
+/* Tabular numeric discipline for lab readouts */
+.cf-mono-num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Restrained primary CTA buttons */
 .cf-cta-btn {
-  background-image: var(--cf-cta-gradient);
+  background-color: #0891b2;
+  border: 1px solid #22d3ee;
+  color: #041317;
+  transition: background-color 140ms ease, border-color 140ms ease, opacity 140ms ease;
+}
+
+.cf-cta-btn:hover:not(:disabled) {
+  background-color: #22d3ee;
+}
+
+.cf-cta-amber {
+  background-color: #d97706;
+  border: 1px solid #f59e0b;
+  color: #160c02;
+  transition: background-color 140ms ease, border-color 140ms ease, opacity 140ms ease;
+}
+
+.cf-cta-amber:hover:not(:disabled) {
+  background-color: #f59e0b;
+}
+
+/* Precision hairline range slider */
+.cf-range {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 16px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.cf-range:focus {
+  outline: none;
+}
+
+.cf-range::-webkit-slider-runnable-track {
+  height: 2px;
+  background: #2c3543;
+  border-radius: 1px;
+}
+
+.cf-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 11px;
+  height: 11px;
+  margin-top: -4.5px;
+  border-radius: 2px;
+  background: var(--range-accent, #22d3ee);
+  border: 1px solid #0b0d10;
+  box-shadow: 0 0 0 1px rgba(11, 13, 16, 0.8);
+  transition: transform 120ms ease;
+}
+
+.cf-range:hover::-webkit-slider-thumb {
+  transform: scale(1.15);
+}
+
+.cf-range:focus-visible::-webkit-slider-thumb {
+  box-shadow: 0 0 0 2px #0b0d10, 0 0 0 4px var(--range-accent, #22d3ee);
+}
+
+.cf-range::-moz-range-track {
+  height: 2px;
+  background: #2c3543;
+  border-radius: 1px;
+}
+
+.cf-range::-moz-range-thumb {
+  width: 11px;
+  height: 11px;
+  border-radius: 2px;
+  background: var(--range-accent, #22d3ee);
+  border: 1px solid #0b0d10;
+}
+
+/* Compact dark scrollbars */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #2c3543 #0b0d10;
+}
+
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+*::-webkit-scrollbar-track {
+  background: #0b0d10;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: #232b37;
+  border: 2px solid #0b0d10;
+  border-radius: 4px;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: #334155;
+}
+
+/* Plotly modebar Dark Forensic styling */
+.js-plotly-plot .plotly .modebar {
+  background: rgba(18, 22, 28, 0.9) !important;
+  border: 1px solid #1f2630 !important;
+  border-radius: 4px !important;
+  padding: 2px !important;
+  top: 6px !important;
+  right: 6px !important;
+}
+
+.js-plotly-plot .plotly .modebar-btn path {
+  fill: #94a3b8 !important;
+}
+
+.js-plotly-plot .plotly .modebar-btn:hover path {
+  fill: #22d3ee !important;
 }

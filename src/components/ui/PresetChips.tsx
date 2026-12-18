@@ -7,15 +7,22 @@ interface PresetChipsProps<T extends string> {
   presets: readonly PresetChipOption<T>[];
   activeId?: T | null;
   onSelect: (id: T) => void;
+  accent?: 'cyan' | 'amber';
 }
 
 export function PresetChips<T extends string>({
   presets,
   activeId,
   onSelect,
+  accent = 'cyan',
 }: PresetChipsProps<T>) {
+  const activeClasses =
+    accent === 'amber'
+      ? 'border-amber-400/70 bg-amber-500/12 text-amber-200'
+      : 'border-cyan-400/70 bg-cyan-500/12 text-cyan-200';
+
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="flex flex-wrap items-center gap-1.5">
       {presets.map((preset) => {
         const active = preset.id === activeId;
         return (
@@ -24,10 +31,10 @@ export function PresetChips<T extends string>({
             type="button"
             onClick={() => onSelect(preset.id)}
             className={[
-              'rounded-full border px-3 py-1 text-xs font-medium transition-colors',
+              'cursor-pointer rounded border px-2 py-1 font-mono text-[10px] font-medium transition-colors',
               active
-                ? 'border-indigo-400 bg-indigo-500/20 text-indigo-200'
-                : 'border-border-strong bg-surface text-slate-300 hover:border-slate-500 hover:text-white',
+                ? activeClasses
+                : 'border-border-strong bg-bg text-slate-400 hover:border-slate-500 hover:text-slate-100',
             ].join(' ')}
           >
             {preset.label}

@@ -10,6 +10,7 @@ interface SegmentedTabsProps<T extends string> {
   value: T;
   onChange: (value: T) => void;
   ariaLabel?: string;
+  accent?: 'cyan' | 'amber';
 }
 
 export function SegmentedTabs<T extends string>({
@@ -17,12 +18,18 @@ export function SegmentedTabs<T extends string>({
   value,
   onChange,
   ariaLabel,
+  accent = 'cyan',
 }: SegmentedTabsProps<T>) {
+  const activeClass =
+    accent === 'amber'
+      ? 'bg-surface-elevated text-amber-200 border border-amber-500/35'
+      : 'bg-surface-elevated text-cyan-200 border border-cyan-500/35';
+
   return (
     <div
       role="tablist"
       aria-label={ariaLabel}
-      className="inline-flex rounded-lg border border-border bg-bg p-0.5"
+      className="inline-flex items-center rounded border border-border bg-bg p-0.5"
     >
       {options.map((opt) => {
         const active = opt.value === value;
@@ -36,11 +43,11 @@ export function SegmentedTabs<T extends string>({
             title={opt.title}
             onClick={() => onChange(opt.value)}
             className={[
-              'rounded-md px-3 py-1.5 text-xs font-medium transition-colors',
+              'cursor-pointer whitespace-nowrap rounded-sm px-2.5 py-1 font-mono text-[10px] font-medium transition-colors',
               active
-                ? 'bg-surface text-white shadow-sm'
-                : 'text-slate-400 hover:text-slate-200',
-              opt.disabled ? 'cursor-not-allowed opacity-40' : '',
+                ? activeClass
+                : 'border border-transparent text-slate-400 hover:text-slate-200',
+              opt.disabled ? 'cursor-not-allowed opacity-35' : '',
             ].join(' ')}
           >
             {opt.label}

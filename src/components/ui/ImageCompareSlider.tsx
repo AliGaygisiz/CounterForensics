@@ -15,6 +15,7 @@ interface ImageCompareSliderProps {
   modifiedAlt?: string;
   initialPosition?: number;
   className?: string;
+  accent?: 'cyan' | 'amber';
 }
 
 function clampPercent(value: number): number {
@@ -35,6 +36,7 @@ export function ImageCompareSlider({
   modifiedAlt = 'Processed image',
   initialPosition = 50,
   className = '',
+  accent = 'cyan',
 }: ImageCompareSliderProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const draggingRef = useRef(false);
@@ -92,6 +94,12 @@ export function ImageCompareSlider({
   }, []);
 
   const roundedPosition = Math.round(position);
+  const lineColor = accent === 'amber' ? 'bg-amber-400' : 'bg-cyan-400';
+  const handleBorder = accent === 'amber' ? 'border-amber-400 focus:ring-amber-400/50' : 'border-cyan-400 focus:ring-cyan-400/50';
+  const modLabelClass =
+    accent === 'amber'
+      ? 'border-amber-500/40 text-amber-200'
+      : 'border-cyan-500/40 text-cyan-200';
 
   return (
     <div
@@ -101,7 +109,7 @@ export function ImageCompareSlider({
       onPointerUp={handlePointerUp}
       onPointerCancel={handlePointerUp}
       className={[
-        'relative flex h-full w-full touch-none select-none items-center justify-center overflow-hidden rounded-lg bg-bg',
+        'cf-viewport-bg relative flex h-full w-full touch-none select-none items-center justify-center overflow-hidden',
         'cursor-ew-resize',
         className,
       ].join(' ')}
@@ -127,17 +135,30 @@ export function ImageCompareSlider({
         />
       </div>
 
-      {/* Labels */}
-      <span className="pointer-events-none absolute left-3 top-3 rounded bg-bg/80 px-2 py-0.5 font-mono text-[11px] text-slate-200 backdrop-blur-sm">
+      {/* Corner forensic labels */}
+      <span className="pointer-events-none absolute left-3 top-3 rounded border border-border-strong bg-bg/90 px-2 py-0.5 font-mono text-[10px] font-medium uppercase tracking-wider text-slate-200 backdrop-blur-sm">
         {originalLabel}
       </span>
-      <span className="pointer-events-none absolute right-3 top-3 rounded bg-bg/80 px-2 py-0.5 font-mono text-[11px] text-slate-200 backdrop-blur-sm">
+      <span
+        className={[
+          'pointer-events-none absolute right-3 top-3 rounded border bg-bg/90 px-2 py-0.5 font-mono text-[10px] font-medium uppercase tracking-wider backdrop-blur-sm',
+          modLabelClass,
+        ].join(' ')}
+      >
         {modifiedLabel}
+      </span>
+
+      {/* Live split percentage readout */}
+      <span className="cf-mono-num pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 rounded border border-border-strong bg-bg/90 px-2 py-0.5 text-[10px] text-slate-300 backdrop-blur-sm">
+        {roundedPosition}% / {100 - roundedPosition}%
       </span>
 
       {/* Divider line + focusable slider handle */}
       <div
-        className="pointer-events-none absolute inset-y-0 w-0.5 bg-white/90 shadow-[0_0_8px_rgba(0,0,0,0.8)]"
+        className={[
+          'pointer-events-none absolute inset-y-0 w-px opacity-90 shadow-[0_0_8px_rgba(0,0,0,0.9)]',
+          lineColor,
+        ].join(' ')}
         style={{ left: `${position}%`, transform: 'translateX(-50%)' }}
       />
       <div
@@ -154,7 +175,10 @@ export function ImageCompareSlider({
           draggingRef.current = true;
           containerRef.current?.setPointerCapture(e.pointerId);
         }}
-        className="absolute top-1/2 flex h-9 w-9 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-white bg-bg/85 text-xs font-bold text-white shadow-lg backdrop-blur-sm focus:outline-none focus:ring-2 focus:ring-indigo-400"
+        className={[
+          'absolute top-1/2 flex h-8 w-8 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded border bg-bg/95 font-mono text-[11px] font-semibold text-slate-100 shadow-lg backdrop-blur-sm focus:outline-none focus:ring-2',
+          handleBorder,
+        ].join(' ')}
         style={{ left: `${position}%` }}
       >
         <span aria-hidden="true" className="leading-none tracking-tighter">

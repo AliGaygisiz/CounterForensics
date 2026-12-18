@@ -16,16 +16,19 @@ interface Spectrum3DLazyProps {
  * loads lazily on demand without bloating the initial SPA bundle.
  */
 export function Spectrum3DLazy(props: Spectrum3DLazyProps) {
-  const height = props.chartHeight ?? 360;
+  const height = props.chartHeight ?? 340;
 
   return (
     <Suspense
       fallback={
         <div
-          className="flex w-full items-center justify-center rounded-lg border border-border bg-bg font-mono text-xs text-slate-400"
+          className="flex w-full flex-col items-center justify-center gap-2 rounded border border-border bg-bg font-mono text-[11px] text-slate-400"
           style={{ height }}
         >
-          Loading 3D WebGL surface…
+          <span className="h-1 w-24 overflow-hidden rounded bg-border">
+            <span className="block h-full w-1/2 animate-pulse bg-cyan-400/70" />
+          </span>
+          <span>Loading 3D WebGL surface…</span>
         </div>
       }
     >

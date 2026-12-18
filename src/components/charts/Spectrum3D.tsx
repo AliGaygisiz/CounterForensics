@@ -25,7 +25,7 @@ export function Spectrum3D({
   width,
   height,
   resolution = 128,
-  chartHeight = 360,
+  chartHeight = 340,
   title = '3D Signal Topology',
 }: Spectrum3DProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -76,32 +76,32 @@ export function Spectrum3D({
         text: title,
         x: 0.02,
         font: {
-          color: '#cbd5e1',
-          size: 12,
-          family: 'Inter, ui-sans-serif, sans-serif',
+          color: '#94a3b8',
+          size: 11,
+          family: 'JetBrains Mono, ui-monospace, monospace',
         },
       },
       autosize: true,
       height: chartHeight,
-      margin: { l: 8, r: 8, b: 8, t: 36 },
+      margin: { l: 4, r: 4, b: 4, t: 30 },
       scene: {
         bgcolor: 'rgba(0,0,0,0)',
         xaxis: {
           title: { text: '' },
           showgrid: false,
           backgroundcolor: 'rgba(0,0,0,0)',
-          color: '#94a3b8',
+          color: '#64748b',
         },
         yaxis: {
           title: { text: '' },
           showgrid: false,
           backgroundcolor: 'rgba(0,0,0,0)',
-          color: '#94a3b8',
+          color: '#64748b',
         },
         zaxis: {
           title: { text: 'Magnitude (dB)' },
           showgrid: true,
-          gridcolor: '#262730',
+          gridcolor: '#1f2630',
           backgroundcolor: 'rgba(0,0,0,0)',
           color: '#94a3b8',
         },
@@ -112,9 +112,9 @@ export function Spectrum3D({
       paper_bgcolor: 'rgba(0,0,0,0)',
       plot_bgcolor: 'rgba(0,0,0,0)',
       font: {
-        family: 'Inter, ui-sans-serif, sans-serif',
-        color: '#e2e8f0',
-        size: 11,
+        family: 'JetBrains Mono, ui-monospace, monospace',
+        color: '#cbd5e1',
+        size: 10,
       },
     };
 
@@ -132,17 +132,25 @@ export function Spectrum3D({
     const el = containerRef.current;
     if (!el) return;
 
-    let observer: ResizeObserver | null = null;
-    if (typeof ResizeObserver !== 'undefined') {
-      observer = new ResizeObserver(() => {
+    let rafId: number | null = null;
+    const scheduleResize = () => {
+      if (rafId !== null) cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(() => {
+        rafId = null;
         if (containerRef.current && containerRef.current.childElementCount > 0) {
           Plotly.Plots.resize(containerRef.current);
         }
       });
+    };
+
+    let observer: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined') {
+      observer = new ResizeObserver(scheduleResize);
       observer.observe(el);
     }
 
     return () => {
+      if (rafId !== null) cancelAnimationFrame(rafId);
       observer?.disconnect();
       if (el) {
         Plotly.purge(el);
@@ -152,12 +160,12 @@ export function Spectrum3D({
 
   return (
     <div
-      className="relative w-full overflow-hidden rounded-lg border border-border bg-bg"
+      className="relative w-full min-w-0 overflow-hidden rounded border border-border bg-bg"
       style={{ minHeight: chartHeight }}
     >
       {!zMatrix && (
         <div
-          className="flex w-full items-center justify-center font-mono text-xs text-slate-400"
+          className="flex w-full items-center justify-center font-mono text-[11px] text-slate-500"
           style={{ height: chartHeight }}
         >
           Computing 3D topology…
@@ -165,7 +173,7 @@ export function Spectrum3D({
       )}
       <div
         ref={containerRef}
-        className={zMatrix ? 'w-full' : 'hidden'}
+        className={zMatrix ? 'w-full min-w-0' : 'hidden'}
         style={{ height: chartHeight }}
       />
     </div>

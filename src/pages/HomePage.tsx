@@ -6,7 +6,7 @@ import {
   type ChangeEvent,
   type DragEvent,
 } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useImageSession } from '../context/ImageSessionContext.tsx';
 import { SAMPLE_ASSETS, type SampleAsset } from '../data/samples.ts';
 import type { ProcessingResolution } from '../engine/types.ts';
@@ -29,30 +29,30 @@ const RESOLUTION_OPTIONS: readonly TabOption<ResolutionOptionValue>[] = [
   { value: '1024', label: '1024px' },
 ];
 
-const FEATURE_CARDS = [
+const MODULE_SPECS = [
   {
-    icon: '📊',
+    code: '01',
+    to: '/scanner',
     title: 'The Scanner',
-    accent: 'border-scanner/30 hover:border-scanner/60',
-    titleColor: 'text-scanner',
-    description:
-      'Inspect 2D FFT spectra, 1D radial profiles, 3D noise topology, Noise Residuals, ELA, EXIF/XMP/PNG metadata, and C2PA Content Credentials.',
+    accent: 'text-cyan-300',
+    dot: 'bg-cyan-400',
+    summary: '2D FFT Inferno, 1D radial profile, lazy 3D topology, ELA, noise residual, EXIF/C2PA.',
   },
   {
-    icon: '📷',
+    code: '02',
+    to: '/humanizer',
     title: 'The Humanizer',
-    accent: 'border-humanizer/30 hover:border-humanizer/60',
-    titleColor: 'text-humanizer',
-    description:
-      'Simulate real camera physics with inscribed perspective tilt, sub-pixel grid break, RGGB Bayer CFA demosaicing, radial CA, ISO grain, and realistic EXIF.',
+    accent: 'text-sky-300',
+    dot: 'bg-sky-400',
+    summary: 'Perspective tilt, sub-pixel grid break, RGGB Bayer CFA, radial CA, ISO grain, EXIF.',
   },
   {
-    icon: '🎭',
+    code: '03',
+    to: '/faker',
     title: 'The Faker',
-    accent: 'border-faker/30 hover:border-faker/60',
-    titleColor: 'text-faker',
-    description:
-      'Inject Hermitian conjugate-symmetric spectral grids, edge-preserving plasticity smoothing, Gemini watermarks, and format-accurate AI metadata.',
+    accent: 'text-amber-300',
+    dot: 'bg-amber-400',
+    summary: 'Hermitian spectral grid, plasticity smoothing, Gemini watermark, AI provenance tags.',
   },
 ] as const;
 
@@ -224,52 +224,43 @@ export function HomePage() {
   }, [handleFileSelected]);
 
   return (
-    <div className="mx-auto max-w-6xl space-y-10 pb-10">
-      {/* Hero Section */}
-      <section className="space-y-4">
-        <div className="space-y-2">
-          <h1 className="text-3xl font-bold tracking-tight text-white sm:text-4xl">
-            🕵️‍♂️ CounterForensics
+    <div className="mx-auto max-w-6xl space-y-5 pb-8">
+      {/* Compact Lab Briefing Header */}
+      <header className="flex flex-col gap-3 border-b border-border pb-4 md:flex-row md:items-end md:justify-between">
+        <div className="space-y-1">
+          <div className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-widest text-cyan-400">
+            <span className="h-1.5 w-1.5 rounded-full bg-cyan-400" aria-hidden="true" />
+            <span>Client-Side Signal Forensics Workbench</span>
+          </div>
+          <h1 className="text-2xl font-semibold tracking-tight text-slate-100">
+            CounterForensics
           </h1>
-          <p className="max-w-2xl text-sm leading-relaxed text-slate-300">
-            Companion workbench for{' '}
+          <p className="max-w-2xl text-xs leading-relaxed text-slate-400">
+            Companion lab for{' '}
             <a
               href="https://alig.dev/blog/how-to-trick-ai-detectors"
               target="_blank"
               rel="noreferrer"
-              className="font-medium text-indigo-400 underline decoration-indigo-500/40 underline-offset-4 transition-colors hover:text-indigo-300"
+              className="text-cyan-300 underline decoration-cyan-500/40 underline-offset-4 transition-colors hover:text-cyan-200"
             >
               “How to Trick AI Detectors”
             </a>
-            . Analyze frequency spectra, simulate real camera sensor physics, and
-            inspect generative artifacts — 100% client-side in your browser.
+            . Inspect frequency spectra, simulate camera sensor physics, or inject generative artifacts — processed 100% locally.
           </p>
         </div>
 
-        <div className="grid gap-4 md:grid-cols-3">
-          {FEATURE_CARDS.map((card) => (
-            <div
-              key={card.title}
-              className={[
-                'rounded-xl border bg-surface p-5 transition-colors',
-                card.accent,
-              ].join(' ')}
-            >
-              <div className="flex items-center gap-2">
-                <span className="text-lg" aria-hidden="true">
-                  {card.icon}
-                </span>
-                <h2 className={['text-sm font-semibold', card.titleColor].join(' ')}>
-                  {card.title}
-                </h2>
-              </div>
-              <p className="mt-2 text-xs leading-relaxed text-slate-400">
-                {card.description}
-              </p>
-            </div>
-          ))}
-        </div>
-      </section>
+        {session && (
+          <Link
+            to="/scanner"
+            className="cf-mono-num inline-flex shrink-0 items-center gap-2 rounded border border-cyan-500/40 bg-cyan-500/10 px-3 py-1.5 text-[11px] font-medium text-cyan-200 transition-colors hover:bg-cyan-500/20"
+          >
+            <span className="truncate max-w-[160px]">{session.filename}</span>
+            <span className="text-cyan-400/60">·</span>
+            <span>{session.width}×{session.height}</span>
+            <span aria-hidden="true">→</span>
+          </Link>
+        )}
+      </header>
 
       {/* Alerts */}
       {session?.performanceWarning && (
@@ -291,26 +282,31 @@ export function HomePage() {
         />
       )}
 
-      {/* Upload Section */}
-      <section className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="text-lg font-semibold text-white">📤 Upload Image</h2>
-            <p className="text-xs text-slate-400">
-              Drag &amp; drop, browse, or press{' '}
-              <kbd className="rounded border border-border-strong bg-surface px-1.5 py-0.5 font-mono text-[11px] text-slate-200">
+      {/* Unified Drop-Zone + Sample Strip Module */}
+      <section className="overflow-hidden rounded-md border border-border-strong bg-surface">
+        {/* Module Header Toolbar */}
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-surface-elevated/60 px-4 py-2.5">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h2 className="font-mono text-[11px] font-semibold uppercase tracking-wider text-slate-200">
+              Upload Image
+            </h2>
+            <span className="hidden h-3 w-px bg-border-strong sm:inline-block" aria-hidden="true" />
+            <span className="text-[11px] text-slate-400">
+              Drop, browse, or press{' '}
+              <kbd className="rounded border border-border-strong bg-bg px-1.5 py-0.5 font-mono text-[10px] text-slate-200">
                 Ctrl+V
               </kbd>{' '}
               /{' '}
-              <kbd className="rounded border border-border-strong bg-surface px-1.5 py-0.5 font-mono text-[11px] text-slate-200">
+              <kbd className="rounded border border-border-strong bg-bg px-1.5 py-0.5 font-mono text-[10px] text-slate-200">
                 Cmd+V
-              </kbd>{' '}
-              to paste from your clipboard.
-            </p>
+              </kbd>
+            </span>
           </div>
 
-          <div className="flex items-center gap-2.5">
-            <span className="text-xs text-slate-400">Processing Resolution</span>
+          <div className="flex items-center gap-2">
+            <span className="font-mono text-[10px] uppercase tracking-wider text-slate-400">
+              Processing Resolution
+            </span>
             <SegmentedTabs
               ariaLabel="Processing resolution"
               options={RESOLUTION_OPTIONS}
@@ -320,120 +316,188 @@ export function HomePage() {
           </div>
         </div>
 
-        <div
-          role="button"
-          tabIndex={0}
-          onClick={() => fileInputRef.current?.click()}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-              e.preventDefault();
-              fileInputRef.current?.click();
-            }
-          }}
-          onDrop={handleDrop}
-          onDragOver={handleDragOver}
-          onDragLeave={handleDragLeave}
-          className={[
-            'group flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed px-6 py-12 text-center transition-colors',
-            isDragging
-              ? 'border-indigo-400 bg-indigo-500/10'
-              : 'border-border-strong bg-surface hover:border-indigo-500/60 hover:bg-surface/80',
-          ].join(' ')}
-        >
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
-            onChange={handleFileInputChange}
-            className="hidden"
-            aria-label="Choose image file"
-          />
+        {/* Interactive Drop-Zone */}
+        <div className="p-4">
+          <div
+            role="button"
+            tabIndex={0}
+            onClick={() => fileInputRef.current?.click()}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                fileInputRef.current?.click();
+              }
+            }}
+            onDrop={handleDrop}
+            onDragOver={handleDragOver}
+            onDragLeave={handleDragLeave}
+            className={[
+              'cf-lab-grid group relative flex cursor-pointer flex-col items-center justify-center rounded border border-dashed px-6 py-12 text-center transition-colors',
+              isDragging
+                ? 'border-cyan-400 bg-cyan-500/[0.06]'
+                : 'border-border-strong hover:border-cyan-500/60',
+            ].join(' ')}
+          >
+            {/* Viewfinder corner reticles */}
+            <span className="pointer-events-none absolute left-2 top-2 h-3 w-3 border-l border-t border-cyan-400/50 transition-colors group-hover:border-cyan-300" aria-hidden="true" />
+            <span className="pointer-events-none absolute right-2 top-2 h-3 w-3 border-r border-t border-cyan-400/50 transition-colors group-hover:border-cyan-300" aria-hidden="true" />
+            <span className="pointer-events-none absolute bottom-2 left-2 h-3 w-3 border-b border-l border-cyan-400/50 transition-colors group-hover:border-cyan-300" aria-hidden="true" />
+            <span className="pointer-events-none absolute bottom-2 right-2 h-3 w-3 border-b border-r border-cyan-400/50 transition-colors group-hover:border-cyan-300" aria-hidden="true" />
 
-          <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-full border border-border-strong bg-bg text-xl">
-            {isLoading ? '⏳' : '🖼️'}
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+              onChange={handleFileInputChange}
+              className="hidden"
+              aria-label="Choose image file"
+            />
+
+            <div className="mb-3 flex h-10 w-10 items-center justify-center rounded border border-border-strong bg-surface text-cyan-400 transition-colors group-hover:border-cyan-500/50">
+              {isLoading ? (
+                <svg viewBox="0 0 20 20" className="h-5 w-5 animate-spin" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+                  <circle cx="10" cy="10" r="7" strokeOpacity="0.25" />
+                  <path d="M17 10a7 7 0 0 0-7-7" strokeLinecap="round" />
+                </svg>
+              ) : (
+                <svg viewBox="0 0 20 20" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+                  <path d="M10 13V4M10 4 6.5 7.5M10 4l3.5 3.5" strokeLinecap="round" strokeLinejoin="round" />
+                  <path d="M3.5 13.5v2a1 1 0 0 0 1 1h11a1 1 0 0 0 1-1v-2" strokeLinecap="round" />
+                </svg>
+              )}
+            </div>
+
+            <p className="text-sm font-medium text-slate-100">
+              {isLoading
+                ? 'Decoding image locally...'
+                : isDragging
+                  ? 'Drop image to analyze'
+                  : 'Drop an image here or click to browse'}
+            </p>
+
+            <div className="mt-2.5 flex flex-wrap items-center justify-center gap-1.5 font-mono text-[10px]">
+              {['.jpg', '.jpeg', '.png', '.webp'].map((ext) => (
+                <span
+                  key={ext}
+                  className="rounded border border-border bg-surface px-1.5 py-0.5 text-slate-300"
+                >
+                  {ext}
+                </span>
+              ))}
+              <span className="cf-mono-num ml-1 text-slate-400">
+                Decode cap:{' '}
+                <strong className="font-medium text-cyan-300">
+                  {processingResolution === 'original' ? 'original' : `${processingResolution}px`}
+                </strong>
+              </span>
+            </div>
+
+            <p className="mt-2.5 max-w-lg font-mono text-[10px] leading-relaxed text-slate-500">
+              Images above <span className="text-amber-300/90">2048px</span> trigger a non-blocking warning because full-resolution Web Worker 2D FFT/IFFT increases runtime and memory. Nothing is uploaded.
+            </p>
           </div>
-          <p className="text-sm font-medium text-white">
-            {isLoading
-              ? 'Decoding image locally...'
-              : isDragging
-                ? 'Drop image to analyze'
-                : 'Drop an image here or click to browse'}
-          </p>
-          <p className="mt-1.5 text-xs text-slate-400">
-            Accepts <span className="font-mono text-slate-300">.jpg</span>,{' '}
-            <span className="font-mono text-slate-300">.jpeg</span>,{' '}
-            <span className="font-mono text-slate-300">.png</span>,{' '}
-            <span className="font-mono text-slate-300">.webp</span> — decoded at full{' '}
-            {processingResolution === 'original' ? 'original' : `${processingResolution}px`}{' '}
-            resolution.
-          </p>
-          <p className="mt-2 max-w-xl text-[11px] text-slate-500">
-            Images above <span className="font-mono">2048px</span> trigger a non-blocking
-            performance warning because full-resolution Web Worker 2D FFT/IFFT uses extra
-            runtime and browser memory. Nothing is ever uploaded.
-          </p>
-        </div>
-      </section>
-
-      {/* Sample Gallery */}
-      <section className="space-y-4">
-        <div>
-          <h2 className="text-lg font-semibold text-white">🖼️ or Choose Sample</h2>
-          <p className="text-xs text-slate-400">
-            Load a bundled test image to compare AI-generated and real camera signatures.
-          </p>
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {SAMPLE_ASSETS.map((sample) => {
-            const isAi = sample.category === 'ai';
-            const isSampleLoading = loadingSampleId === sample.id;
+        {/* Integrated Sample Strip */}
+        <div className="border-t border-border bg-bg/60">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-2">
+            <h2 className="font-mono text-[10px] font-semibold uppercase tracking-widest text-slate-300">
+              or Choose Sample
+            </h2>
+            <span className="font-mono text-[10px] text-slate-500">
+              {SAMPLE_ASSETS.length} reference specimens · AI vs Real baselines
+            </span>
+          </div>
 
-            return (
-              <article
-                key={sample.id}
-                className="flex flex-col overflow-hidden rounded-xl border border-border bg-surface transition-colors hover:border-border-strong"
-              >
-                <div className="relative aspect-square w-full overflow-hidden bg-bg">
-                  <img
-                    src={sample.url}
-                    alt={`${sample.title} (${sample.label})`}
-                    loading="lazy"
-                    className="h-full w-full object-cover"
-                  />
-                  <span
-                    className={[
-                      'absolute left-2.5 top-2.5 rounded-full border px-2 py-0.5 font-mono text-[10px] font-medium backdrop-blur-sm',
-                      isAi
-                        ? 'border-faker/50 bg-bg/80 text-faker'
-                        : 'border-scanner/50 bg-bg/80 text-scanner',
-                    ].join(' ')}
-                  >
-                    {sample.label}
-                  </span>
-                </div>
+          <div className="grid grid-cols-1 divide-y divide-border sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-4 lg:divide-x">
+            {SAMPLE_ASSETS.map((sample) => {
+              const isAi = sample.category === 'ai';
+              const isSampleLoading = loadingSampleId === sample.id;
 
-                <div className="flex flex-1 flex-col justify-between gap-3 p-3.5">
-                  <div className="space-y-1">
-                    <h3 className="text-sm font-semibold text-white">{sample.title}</h3>
-                    <p className="text-[11px] leading-relaxed text-slate-400">
-                      {sample.description}
-                    </p>
+              return (
+                <article
+                  key={sample.id}
+                  className="group flex flex-col gap-2.5 bg-surface/40 p-3 transition-colors hover:bg-surface-elevated/60"
+                >
+                  <div className="flex items-start gap-2.5">
+                    <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded border border-border-strong bg-bg">
+                      <img
+                        src={sample.url}
+                        alt={`${sample.title} (${sample.label})`}
+                        loading="lazy"
+                        className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-105"
+                      />
+                    </div>
+
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <span
+                        className={[
+                          'inline-block rounded-sm border px-1.5 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-wider',
+                          isAi
+                            ? 'border-amber-500/40 bg-amber-500/10 text-amber-300'
+                            : 'border-cyan-500/40 bg-cyan-500/10 text-cyan-300',
+                        ].join(' ')}
+                      >
+                        {sample.label}
+                      </span>
+                      <h3 className="truncate text-xs font-semibold text-slate-100">
+                        {sample.title}
+                      </h3>
+                      <p className="cf-mono-num truncate text-[10px] text-slate-500">
+                        {sample.filename}
+                      </p>
+                    </div>
                   </div>
+
+                  <p className="line-clamp-2 flex-1 text-[11px] leading-snug text-slate-400">
+                    {sample.description}
+                  </p>
 
                   <button
                     type="button"
                     disabled={isLoading || isSampleLoading}
                     onClick={() => void handleSampleLoad(sample)}
-                    className="cf-cta-btn w-full cursor-pointer rounded-lg px-3 py-2 text-xs font-semibold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+                    className={[
+                      'w-full cursor-pointer rounded border px-2.5 py-1 font-mono text-[10px] font-semibold uppercase tracking-wider transition-colors disabled:cursor-not-allowed disabled:opacity-45',
+                      isAi
+                        ? 'border-amber-500/40 bg-amber-500/10 text-amber-200 hover:bg-amber-500/20'
+                        : 'border-cyan-500/40 bg-cyan-500/10 text-cyan-200 hover:bg-cyan-500/20',
+                    ].join(' ')}
                   >
                     {isSampleLoading ? 'Loading...' : 'Load'}
                   </button>
-                </div>
-              </article>
-            );
-          })}
+                </article>
+              );
+            })}
+          </div>
         </div>
+      </section>
+
+      {/* Compact Module Index Strip */}
+      <section className="grid grid-cols-1 divide-y divide-border overflow-hidden rounded-md border border-border bg-surface md:grid-cols-3 md:divide-x md:divide-y-0">
+        {MODULE_SPECS.map((mod) => (
+          <Link
+            key={mod.code}
+            to={mod.to}
+            className="group flex flex-col gap-1.5 px-4 py-3 transition-colors hover:bg-surface-elevated/70"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="flex items-center gap-2">
+                <span className="cf-mono-num text-[10px] text-slate-500">{mod.code}</span>
+                <span className={['h-1.5 w-1.5 rounded-full', mod.dot].join(' ')} aria-hidden="true" />
+                <span className={['text-xs font-semibold', mod.accent].join(' ')}>
+                  {mod.title}
+                </span>
+              </span>
+              <span className="font-mono text-[10px] text-slate-600 transition-transform group-hover:translate-x-0.5 group-hover:text-slate-300" aria-hidden="true">
+                →
+              </span>
+            </div>
+            <p className="text-[11px] leading-snug text-slate-400">
+              {mod.summary}
+            </p>
+          </Link>
+        ))}
       </section>
     </div>
   );

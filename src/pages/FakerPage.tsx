@@ -52,6 +52,12 @@ function triggerDownload(url: string, filename: string): void {
   anchor.remove();
 }
 
+function formatBytes(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
+
 function estimateCroppedDimensions(
   width: number,
   height: number,
@@ -93,6 +99,7 @@ export function FakerPage() {
   const [isRunning, setIsRunning] = useState(false);
   const [runError, setRunError] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  const [lastTimingMs, setLastTimingMs] = useState<number | null>(null);
 
   const abortRef = useRef<AbortController | null>(null);
 
@@ -104,8 +111,8 @@ export function FakerPage() {
 
   if (!session) {
     return (
-      <div className="mx-auto max-w-6xl">
-        <h1 className="text-2xl font-bold tracking-tight text-faker">
+      <div className="mx-auto max-w-6xl px-4 py-8">
+        <h1 className="text-xl font-semibold tracking-tight text-amber-300">
           The Faker
         </h1>
         <EmptyImageGuard />
@@ -144,6 +151,11 @@ export function FakerPage() {
     params.modelSignature === 'Google Tag' ||
     params.modelSignature === 'ChatGPT Tag';
 
+  const sizeDeltaPct =
+    result && session.fileSize > 0
+      ? ((result.blob.size - session.fileSize) / session.fileSize) * 100
+      : null;
+
   const updateParam = <K extends keyof FakerParams>(
     key: K,
     value: FakerParams[K],
@@ -166,6 +178,7 @@ export function FakerPage() {
     setIsRunning(true);
     setRunError(null);
     setStatusMessage(null);
+    const t0 = performance.now();
 
     try {
       // Rasterize Gemini SVG watermark mask for the expected post-crop dimensions
@@ -287,6 +300,7 @@ export function FakerPage() {
         setPreviewMode('result');
       }
 
+      setLastTimingMs(Math.round(performance.now() - t0));
       const formatLabel = outputMime === 'image/jpeg' ? 'JPEG' : 'PNG';
       setStatusMessage(
         `Faked output ready (${decodedFinal.width}×${decodedFinal.height}, ${formatLabel}` +
@@ -321,48 +335,59 @@ export function FakerPage() {
   };
 
   return (
-    <div className="mx-auto max-w-7xl space-y-6">
-      <header className="space-y-1">
-        <h1 className="text-2xl font-bold tracking-tight text-faker">
-          The Faker
-        </h1>
-        <p className="text-sm text-slate-400">
-          Inject generative spectral artifacts, edge-preserving plasticity, Gemini watermark, and format-accurate AI provenance tags.
-        </p>
-      </header>
+    <div className="flex w-full min-w-0 flex-col">
+      {/* Main Full-Bleed Split Workspace */}
+      <div className="grid grid-cols-1 border-b border-border lg:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[minmax(0,1fr)_360px]">
+        {/* Left: Full-bleed Diff-First Stage */}
+        <section className="flex min-w-0 flex-col bg-bg">
+          {/* Compact Stage Toolbar */}
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-surface px-4 py-2">
+            <div className="flex min-w-0 flex-wrap items-center gap-2.5">
+              <h1 className="text-sm font-semibold tracking-tight text-amber-300">
+                The Faker
+              </h1>
+              <span className="hidden h-3.5 w-px bg-border sm:inline-block" aria-hidden="true" />
+              <span className="font-mono text-[10px] uppercase tracking-wider text-slate-400">
+                {result ? 'Injection Result' : 'Source Preview'}
+              </span>
+              {lastTimingMs !== null && result && (
+                <span className="cf-mono-num rounded border border-amber-500/35 bg-amber-500/10 px-1.5 py-0.5 text-[10px] text-amber-300">
+                  {lastTimingMs} ms
+                </span>
+              )}
+            </div>
 
-      {runError && (
-        <ToastBanner
-          variant="error"
-          message={runError}
-          onDismiss={() => setRunError(null)}
-        />
-      )}
-      {statusMessage && (
-        <ToastBanner
-          variant="success"
-          message={statusMessage}
-          onDismiss={() => setStatusMessage(null)}
-        />
-      )}
-
-      {/* Main 1.5fr : 1fr workspace */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.5fr_1fr]">
-        {/* Left: Preview & Result Actions */}
-        <section className="flex flex-col gap-4 rounded-xl border border-border bg-surface p-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-sm font-semibold text-slate-100">
-              {result ? 'Injection Result' : 'Source Preview'}
-            </h2>
             <SegmentedTabs
               options={previewTabs}
               value={effectivePreviewMode}
               onChange={setPreviewMode}
               ariaLabel="Faker preview mode"
+              accent="amber"
             />
           </div>
 
-          <div className="flex aspect-square max-h-[520px] w-full items-center justify-center overflow-hidden rounded-lg border border-border bg-bg">
+          {/* Inline alert banners */}
+          {(runError || statusMessage) && (
+            <div className="space-y-2 border-b border-border bg-bg px-3 py-2">
+              {runError && (
+                <ToastBanner
+                  variant="error"
+                  message={runError}
+                  onDismiss={() => setRunError(null)}
+                />
+              )}
+              {statusMessage && (
+                <ToastBanner
+                  variant="success"
+                  message={statusMessage}
+                  onDismiss={() => setStatusMessage(null)}
+                />
+              )}
+            </div>
+          )}
+
+          {/* Full-bleed Image / Compare Slider Viewport */}
+          <div className="cf-viewport-bg relative flex h-[60vh] min-h-[380px] w-full items-center justify-center overflow-hidden lg:h-[calc(100vh-11.5rem)] lg:min-h-[480px]">
             {result && effectivePreviewMode === 'compare' && dimensionsMatch ? (
               <ImageCompareSlider
                 originalSrc={session.previewUrl}
@@ -371,6 +396,7 @@ export function FakerPage() {
                 modifiedLabel="Faked"
                 originalAlt={`Original ${session.filename}`}
                 modifiedAlt={`Faked ${result.filename}`}
+                accent="amber"
               />
             ) : (
               <img
@@ -381,142 +407,185 @@ export function FakerPage() {
             )}
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="font-mono text-[11px] text-slate-400">
-              {result
-                ? `${result.filename} • ${result.width}×${result.height} • ${result.mimeType === 'image/jpeg' ? 'JPEG' : 'PNG'}`
-                : `${session.filename} • ${session.width}×${session.height} • Output: ${isJpegSignature ? 'JPEG' : 'PNG'}`}
-              {result && !dimensionsMatch && ' • Compare slider disabled after crop'}
-            </p>
+          {/* Diff Readout & Action Footer */}
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border bg-surface px-4 py-2">
+            <div className="cf-mono-num flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-slate-400">
+              <span className="max-w-[220px] truncate text-slate-200">
+                {result ? result.filename : session.filename}
+              </span>
+              <span className="text-border-strong">•</span>
+              <span>
+                {result
+                  ? `${result.width}×${result.height}`
+                  : `${session.width}×${session.height}`}
+              </span>
+              <span className="text-border-strong">•</span>
+              <span>
+                {result
+                  ? `${result.mimeType === 'image/jpeg' ? 'JPEG' : 'PNG'} · ${formatBytes(result.blob.size)}`
+                  : `Output: ${isJpegSignature ? 'JPEG' : 'PNG'}`}
+              </span>
+              {sizeDeltaPct !== null && (
+                <>
+                  <span className="text-border-strong">•</span>
+                  <span className={sizeDeltaPct <= 0 ? 'text-cyan-300' : 'text-amber-300'}>
+                    {sizeDeltaPct >= 0 ? '+' : ''}{sizeDeltaPct.toFixed(1)}%
+                  </span>
+                </>
+              )}
+              {result && !dimensionsMatch && (
+                <span className="text-amber-300/90">
+                  • Compare slider disabled after crop
+                </span>
+              )}
+            </div>
 
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 disabled={!result}
                 onClick={() => result && triggerDownload(result.objectUrl, result.filename)}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-border-strong bg-bg px-3 py-1.5 text-xs font-medium text-slate-100 transition-colors hover:border-faker hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
+                className="cursor-pointer rounded border border-border-strong bg-bg px-3 py-1 font-mono text-[11px] font-medium text-slate-200 transition-colors hover:border-amber-400 hover:text-white disabled:cursor-not-allowed disabled:opacity-35"
               >
-                <span aria-hidden="true">⬇️</span>
-                <span>Download Result</span>
+                Download Result
               </button>
               <button
                 type="button"
                 disabled={!result}
                 onClick={() => void handleInspectInScanner()}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-scanner/40 bg-scanner/10 px-3 py-1.5 text-xs font-medium text-scanner transition-colors hover:bg-scanner/20 disabled:cursor-not-allowed disabled:opacity-40"
+                className="cursor-pointer rounded border border-cyan-500/40 bg-cyan-500/10 px-3 py-1 font-mono text-[11px] font-medium text-cyan-300 transition-colors hover:bg-cyan-500/20 disabled:cursor-not-allowed disabled:opacity-35"
               >
-                <span aria-hidden="true">📊</span>
-                <span>Inspect in Scanner</span>
+                Inspect in Scanner
               </button>
             </div>
           </div>
         </section>
 
-        {/* Right: Configuration Form */}
-        <form onSubmit={(e) => void handleRunInjection(e)} className="space-y-4">
-          <div className="rounded-xl border border-border bg-surface p-4 space-y-2.5">
-            <span className="block text-xs font-semibold uppercase tracking-wide text-slate-400">
-              Quick Presets
-            </span>
+        {/* Right: Docked Inspector Parameter Rail */}
+        <form
+          onSubmit={(e) => void handleRunInjection(e)}
+          className="flex min-w-0 flex-col border-t border-border bg-surface lg:h-[calc(100vh-3rem)] lg:sticky lg:top-12 lg:border-l lg:border-t-0"
+        >
+          <div className="border-b border-border bg-surface-elevated/60 px-3.5 py-2.5 space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-mono text-[10px] font-semibold uppercase tracking-widest text-slate-300">
+                Quick Presets
+              </span>
+              <span className="font-mono text-[9px] uppercase tracking-wider text-amber-400/80">
+                AI Injection
+              </span>
+            </div>
             <PresetChips
               presets={FAKER_PRESET_CHIPS}
               activeId={activePreset}
               onSelect={handleSelectPreset}
+              accent="amber"
             />
           </div>
 
-          <Accordion title="📐 Composition" defaultOpen>
-            <SelectField
-              label="Crop Aspect Ratio"
-              value={params.cropRatio}
-              options={CROP_RATIO_OPTIONS}
-              onChange={(value) => updateParam('cropRatio', value)}
-            />
-          </Accordion>
-
-          <Accordion title="🧬 Generative Artifacts" defaultOpen>
-            <SliderField
-              label="Stealth Spectral Grid"
-              value={params.spectralGrid}
-              min={0}
-              max={1}
-              step={0.01}
-              onChange={(value) => updateParam('spectralGrid', value)}
-              hint="Hermitian conjugate-symmetric high-frequency lattice around DC."
-            />
-            <SliderField
-              label="Plasticity & Denoise"
-              value={params.plasticity}
-              min={0}
-              max={1}
-              step={0.01}
-              onChange={(value) => updateParam('plasticity', value)}
-              hint="Edge-preserving bilateral filter flattening micro-texture."
-            />
-            <SliderField
-              label="AI Crispness (Unsharp)"
-              value={params.unsharpMask}
-              min={0}
-              max={1}
-              step={0.01}
-              onChange={(value) => updateParam('unsharpMask', value)}
-            />
-            <SliderField
-              label="Chrominance Blur"
-              value={params.chromaBlur}
-              min={0}
-              max={1}
-              step={0.01}
-              onChange={(value) => updateParam('chromaBlur', value)}
-              hint="BT.601 YCrCb Gaussian smoothing on Cr/Cb channels only."
-            />
-          </Accordion>
-
-          <Accordion title="🏷️ AI Signing & Provenance" defaultOpen={false}>
-            <SelectField
-              label="Model Signature"
-              value={params.modelSignature}
-              options={AI_SIGNATURE_OPTIONS}
-              onChange={(value) => updateParam('modelSignature', value)}
-            />
-            <p className="font-mono text-[11px] text-slate-400">
-              {isJpegSignature
-                ? 'Output format: JPEG (Q=95) with EXIF / APP1 XMP provenance.'
-                : params.modelSignature === 'None'
-                  ? 'Output format: PNG (no AI metadata chunks).'
-                  : 'Output format: PNG with CRC32-signed tEXt chunks.'}
-            </p>
-            <label className="block space-y-1.5">
-              <span className="block text-xs font-medium text-slate-200">
-                Prompt
-              </span>
-              <textarea
-                rows={3}
-                value={params.prompt}
-                onChange={(e) => updateParam('prompt', e.target.value)}
-                placeholder="Enter prompt text for AI provenance tags..."
-                className="w-full rounded-md border border-border-strong bg-bg px-3 py-2 text-xs text-slate-100 focus:border-faker focus:outline-none"
+          <div className="flex-1 overflow-y-auto">
+            <Accordion title="Composition" defaultOpen variant="flush">
+              <SelectField
+                label="Crop Aspect Ratio"
+                value={params.cropRatio}
+                options={CROP_RATIO_OPTIONS}
+                onChange={(value) => updateParam('cropRatio', value)}
+                accent="amber"
               />
-            </label>
-            <CheckboxField
-              label="Add Gemini Icon Watermark"
-              checked={params.addGeminiWatermark}
-              onChange={(checked) => updateParam('addGeminiWatermark', checked)}
-              hint="Overlays white 50%-opacity Gemini star in the bottom-right corner."
-            />
-          </Accordion>
+            </Accordion>
 
-          <button
-            type="submit"
-            disabled={isRunning}
-            className="cf-cta-btn w-full rounded-lg px-4 py-2.5 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:cursor-wait disabled:opacity-60"
-          >
-            {isRunning ? 'Running Injection…' : 'Run Injection'}
-          </button>
+            <Accordion title="Generative Artifacts" defaultOpen variant="flush">
+              <SliderField
+                label="Stealth Spectral Grid"
+                value={params.spectralGrid}
+                min={0}
+                max={1}
+                step={0.01}
+                onChange={(value) => updateParam('spectralGrid', value)}
+                hint="Hermitian conjugate-symmetric high-frequency lattice around DC."
+                accent="amber"
+              />
+              <SliderField
+                label="Plasticity & Denoise"
+                value={params.plasticity}
+                min={0}
+                max={1}
+                step={0.01}
+                onChange={(value) => updateParam('plasticity', value)}
+                hint="Edge-preserving bilateral filter flattening micro-texture."
+                accent="amber"
+              />
+              <SliderField
+                label="AI Crispness (Unsharp)"
+                value={params.unsharpMask}
+                min={0}
+                max={1}
+                step={0.01}
+                onChange={(value) => updateParam('unsharpMask', value)}
+                accent="amber"
+              />
+              <SliderField
+                label="Chrominance Blur"
+                value={params.chromaBlur}
+                min={0}
+                max={1}
+                step={0.01}
+                onChange={(value) => updateParam('chromaBlur', value)}
+                hint="BT.601 YCrCb Gaussian smoothing on Cr/Cb channels only."
+                accent="amber"
+              />
+            </Accordion>
+
+            <Accordion title="AI Signing & Provenance" defaultOpen={false} variant="flush">
+              <SelectField
+                label="Model Signature"
+                value={params.modelSignature}
+                options={AI_SIGNATURE_OPTIONS}
+                onChange={(value) => updateParam('modelSignature', value)}
+                accent="amber"
+              />
+              <p className="cf-mono-num rounded border border-border bg-bg px-2.5 py-1.5 text-[10px] text-slate-400">
+                {isJpegSignature
+                  ? 'Output format: JPEG (Q=95) with EXIF / APP1 XMP provenance.'
+                  : params.modelSignature === 'None'
+                    ? 'Output format: PNG (no AI metadata chunks).'
+                    : 'Output format: PNG with CRC32-signed tEXt chunks.'}
+              </p>
+              <label className="block space-y-1">
+                <span className="block text-xs font-medium text-slate-300">
+                  Prompt
+                </span>
+                <textarea
+                  rows={3}
+                  value={params.prompt}
+                  onChange={(e) => updateParam('prompt', e.target.value)}
+                  placeholder="Enter prompt text for AI provenance tags..."
+                  className="w-full rounded border border-border-strong bg-bg px-2.5 py-1.5 font-mono text-[11px] text-slate-100 placeholder:text-slate-600 focus:border-amber-400 focus:outline-none"
+                />
+              </label>
+              <CheckboxField
+                label="Add Gemini Icon Watermark"
+                checked={params.addGeminiWatermark}
+                onChange={(checked) => updateParam('addGeminiWatermark', checked)}
+                hint="Overlays white 50%-opacity Gemini star in the bottom-right corner."
+                accent="amber"
+              />
+            </Accordion>
+          </div>
+
+          <div className="border-t border-border bg-surface-elevated/80 p-3">
+            <button
+              type="submit"
+              disabled={isRunning}
+              className="cf-cta-amber w-full cursor-pointer rounded px-4 py-2 font-mono text-xs font-semibold uppercase tracking-wider disabled:cursor-wait disabled:opacity-55"
+            >
+              {isRunning ? 'Running Injection…' : 'Run Injection'}
+            </button>
+          </div>
         </form>
       </div>
 
-      {/* Full-width Spectral Comparison */}
+      {/* Full-width Diff-First Spectral Comparison */}
       <SpectralComparisonRow
         originalMagnitude={session.fftMagnitude}
         originalWidth={session.width}
@@ -527,7 +596,7 @@ export function FakerPage() {
         modifiedHeight={result?.height ?? 0}
         modifiedRadial={result?.radialProfile ?? null}
         modifiedLabel="Faked"
-        modifiedColor="#f472b6"
+        modifiedColor="#f59e0b"
       />
     </div>
   );

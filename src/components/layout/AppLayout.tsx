@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
-import { Sidebar } from './Sidebar.tsx';
+import { TopNav } from './TopNav.tsx';
 
 const ROUTE_TITLES: Record<string, string> = {
   '/': 'CounterForensics — Home',
@@ -16,10 +16,21 @@ export function AppLayout() {
     document.title = ROUTE_TITLES[pathname] ?? 'CounterForensics';
   }, [pathname]);
 
+  const isWorkbenchRoute =
+    pathname === '/scanner' ||
+    pathname === '/humanizer' ||
+    pathname === '/faker';
+
   return (
-    <div className="flex min-h-screen bg-bg text-slate-100">
-      <Sidebar />
-      <main className="flex-1 overflow-y-auto p-6 lg:p-8">
+    <div className="flex min-h-screen flex-col bg-bg text-slate-100">
+      <TopNav />
+      <main
+        className={
+          isWorkbenchRoute
+            ? 'flex-1 w-full min-w-0'
+            : 'flex-1 w-full min-w-0 px-4 py-6 sm:px-6 lg:px-8'
+        }
+      >
         <Outlet />
       </main>
     </div>
